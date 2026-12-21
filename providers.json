@@ -11,6 +11,8 @@
       "llama-3\\.1-8b-instant"
     ],
     "visionPrefer": [
+      "qwen/qwen3\\.[0-9]+-27b",
+      "qwen.*vl",
       "llama-4-scout",
       "llama-4-maverick"
     ]
@@ -52,13 +54,7 @@
       "gemini.*flash.*:free",
       ":free"
     ],
-    "visionPrefer": [
-      "gemma-3-27b.*:free",
-      "mistral-small-3.*:free",
-      "llama-4.*:free",
-      "qwen.*vl.*:free",
-      "gemini.*:free"
-    ]
+    "visionModel": "openrouter/free"
   },
   {
     "name": "Mistral",

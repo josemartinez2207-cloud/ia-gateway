@@ -110,7 +110,9 @@ async function listModels(p) {
   });
   if (!res.ok) throw Object.assign(new Error(`No se pudo listar modelos: HTTP ${res.status}`), { status: res.status });
   const data = await res.json();
-  p.modelIds = (data.data || data.models || []).map((m) => String(m.id || m.name).replace(/^models\//, ""));
+  const raw = data.data || data.models || [];
+  p.modelIds = raw.map((m) => String(m.id || m.name).replace(/^models\//, ""));
+  p.modelRaw = Object.fromEntries(raw.map((m, i) => [p.modelIds[i], m]));
   p.modelIdsAt = now();
   return p.modelIds;
 }
@@ -130,7 +132,18 @@ async function resolveModel(p, vision) {
     const pool = good.length ? good : ids.filter((id) => re.test(id));
     if (pool.length) { chosen = pool.sort((a, b) => versionOf(b) - versionOf(a))[0]; break; }
   }
-  if (!chosen && vision) throw Object.assign(new Error("sin modelo con visión disponible"), { skip: true });
+  if (!chosen && vision) {
+    // Si el proveedor declara las modalidades de cada modelo (p. ej. OpenRouter), usarlas.
+    const declares = (id) => /image/i.test(JSON.stringify(
+      p.modelRaw?.[id]?.architecture?.input_modalities || p.modelRaw?.[id]?.input_modalities || p.modelRaw?.[id]?.modalities || ""));
+    const pool = ids.filter(declares);
+    const free = pool.filter((id) => /:free$/.test(id));
+    chosen = (free.length ? free : pool).sort((a, b) => versionOf(b) - versionOf(a))[0];
+  }
+  if (!chosen && vision) {
+    const sample = ids.slice(0, 12).join(", ");
+    throw Object.assign(new Error(`sin modelo con visión (modelos: ${sample})`.slice(0, 220)), { skip: true });
+  }
   if (!chosen) chosen = ids[0];
   if (!chosen) throw Object.assign(new Error("El proveedor no lista modelos de chat"), { status: 404 });
   p.cache[key] = { id: chosen, at: now() };
@@ -193,7 +206,14 @@ async function chatWithFallback(messages) {
     }
     try {
       attempted++;
-      const reply = await callProvider(p, payload, vision);
+      let reply;
+      try {
+        reply = await callProvider(p, payload, vision);
+      } catch (e1) {
+        if (![500, 502, 503, 504].includes(e1.status)) throw e1;
+        await new Promise((r) => setTimeout(r, 1500)); // saturación pasajera: un reintento
+        reply = await callProvider(p, payload, vision);
+      }
       p.ok++;
       p.lastError = null;
       return { reply, provider: p.name, model: p.usedModel || p.model, vision, tried };
