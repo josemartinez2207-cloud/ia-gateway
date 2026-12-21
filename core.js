@@ -21,7 +21,12 @@ const MAX_PER_DAY = Number(process.env.MAX_PER_DAY || 100); // por IP
 const MAX_MESSAGES = 40;
 const MAX_CHARS = 12000;
 
-const providers = JSON.parse(fs.readFileSync(PROVIDERS_FILE, "utf8")).map((p) => ({
+// require() con ruta fija hace que Netlify (esbuild) incluya providers.json dentro de la función.
+const providerList = process.env.PROVIDERS_FILE
+  ? JSON.parse(fs.readFileSync(PROVIDERS_FILE, "utf8"))
+  : require("./providers.json");
+
+const providers = providerList.map((p) => ({
   ...p,
   apiKey: p.keyEnv ? process.env[p.keyEnv] : p.apiKey,
   cooldownUntil: 0,
