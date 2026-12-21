@@ -2,31 +2,58 @@
   {
     "name": "Groq",
     "baseUrl": "https://api.groq.com/openai/v1",
-    "model": "llama-3.3-70b-versatile",
-    "keyEnv": "GROQ_API_KEY"
+    "model": "auto",
+    "keyEnv": "GROQ_API_KEY",
+    "modelPrefer": [
+      "llama-3\\.3-70b",
+      "gpt-oss-120b",
+      "llama-4",
+      "llama-3\\.1-8b-instant"
+    ]
   },
   {
     "name": "Gemini",
     "baseUrl": "https://generativelanguage.googleapis.com/v1beta/openai",
-    "model": "gemini-2.0-flash",
-    "keyEnv": "GEMINI_API_KEY"
+    "model": "auto",
+    "keyEnv": "GEMINI_API_KEY",
+    "modelPrefer": [
+      "gemini-[0-9.]+-flash(?!-lite)",
+      "gemini-[0-9.]+-flash",
+      "flash"
+    ]
   },
   {
     "name": "Cerebras",
     "baseUrl": "https://api.cerebras.ai/v1",
-    "model": "llama-3.3-70b",
-    "keyEnv": "CEREBRAS_API_KEY"
+    "model": "auto",
+    "keyEnv": "CEREBRAS_API_KEY",
+    "modelPrefer": [
+      "llama-3\\.3-70b",
+      "gpt-oss",
+      "llama"
+    ]
   },
   {
     "name": "OpenRouter (gratis)",
     "baseUrl": "https://openrouter.ai/api/v1",
-    "model": "meta-llama/llama-3.3-70b-instruct:free",
-    "keyEnv": "OPENROUTER_API_KEY"
+    "model": "auto",
+    "keyEnv": "OPENROUTER_API_KEY",
+    "modelPrefer": [
+      "llama-3\\.3-70b.*:free",
+      "gpt-oss-120b.*:free",
+      "gemini.*flash.*:free",
+      ":free"
+    ]
   },
   {
     "name": "Mistral",
     "baseUrl": "https://api.mistral.ai/v1",
-    "model": "mistral-small-latest",
-    "keyEnv": "MISTRAL_API_KEY"
+    "model": "auto",
+    "keyEnv": "MISTRAL_API_KEY",
+    "modelPrefer": [
+      "mistral-small",
+      "mistral-medium",
+      "mistral-large"
+    ]
   }
 ]

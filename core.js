@@ -53,15 +53,48 @@ function rateLimited(ip) {
   return null;
 }
 
+
+// ---------- elegir modelo automáticamente ----------
+// Si "model" es "auto", se consulta GET {baseUrl}/models y se elige uno vigente.
+const EXCLUDE = /whisper|guard|tts|orpheus|embed|safeguard|moderation|image|imagen|veo|live|audio|vision-preview|robotics|computer-use|learnlm|gemma-3n|aqa|compound/i;
+const versionOf = (id) => (id.match(/(\d+(?:\.\d+)?)/) || [0, 0])[1] * 1;
+
+async function resolveModel(p) {
+  if (p.model && p.model !== "auto") return p.model;
+  if (p.resolved && p.resolvedAt > now() - 3_600_000) return p.resolved;
+  const res = await fetch(p.baseUrl.replace(/\/$/, "") + "/models", {
+    headers: { Authorization: "Bearer " + p.apiKey },
+    signal: AbortSignal.timeout(10000),
+  });
+  if (!res.ok) throw Object.assign(new Error(`No se pudo listar modelos: HTTP ${res.status}`), { status: res.status });
+  const data = await res.json();
+  const ids = (data.data || data.models || []).map((m) => String(m.id || m.name).replace(/^models\//, ""));
+  let ok = ids.filter((id) => !EXCLUDE.test(id));
+  const prefer = (p.modelPrefer || []).map((r) => new RegExp(r, "i"));
+  let chosen;
+  for (const re of prefer) {
+    const hits = ok.filter((id) => re.test(id) && !/preview|exp\b|-exp-/i.test(id));
+    const pool = hits.length ? hits : ok.filter((id) => re.test(id));
+    if (pool.length) { chosen = pool.sort((a, b) => versionOf(b) - versionOf(a))[0]; break; }
+  }
+  if (!chosen) chosen = ok[0];
+  if (!chosen) throw Object.assign(new Error("El proveedor no lista modelos de chat"), { status: 404 });
+  p.resolved = chosen;
+  p.resolvedAt = now();
+  return chosen;
+}
+
 // ---------- llamada a un proveedor (API compatible con OpenAI) ----------
 async function callProvider(p, messages) {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), REQUEST_TIMEOUT_MS);
   try {
+    const model = await resolveModel(p);
+    p.usedModel = model;
     const res = await fetch(p.baseUrl.replace(/\/$/, "") + "/chat/completions", {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: "Bearer " + p.apiKey },
-      body: JSON.stringify({ model: p.model, messages }),
+      body: JSON.stringify({ model, messages }),
       signal: ctrl.signal,
     });
     if (!res.ok) {
@@ -101,9 +134,10 @@ async function chatWithFallback(messages) {
       const reply = await callProvider(p, messages);
       p.ok++;
       p.lastError = null;
-      return { reply, provider: p.name, model: p.model, tried };
+      return { reply, provider: p.name, model: p.usedModel || p.model, tried };
     } catch (e) {
       p.fail++;
+      if (e.status === 404) p.resolved = null;
       p.lastError = e.message;
       p.cooldownUntil = now() + cooldownFor(e);
       tried.push({ provider: p.name, error: e.message.slice(0, 120) });
@@ -116,7 +150,7 @@ async function chatWithFallback(messages) {
 
 function status() {
   return providers.map((p) => ({
-    name: p.name, model: p.model, configured: !!p.apiKey,
+    name: p.name, model: p.usedModel || p.model, configured: !!p.apiKey,
     available: !!available(p),
     retryInSec: Math.max(0, Math.ceil((p.cooldownUntil - now()) / 1000)),
     ok: p.ok, fail: p.fail, lastError: p.lastError,

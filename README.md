@@ -17,7 +17,7 @@ Las que dejes vacías se saltan. Con una sola key ya funciona; con más, tienes 
 
 ## Cómo funciona
 
-- `providers.json` define el orden de prioridad. Cualquier API compatible con OpenAI se agrega con 4 líneas.
+- `providers.json` define el orden de prioridad. Con `"model": "auto"` el sitio consulta a cada proveedor qué modelos tiene y elige uno vigente (según `modelPrefer`), así no se rompe cuando retiran un modelo. Cualquier API compatible con OpenAI se agrega con 4 líneas.
 - Si un proveedor responde 429 (límite), 402/403 (cuota agotada), 5xx o timeout, se marca en "descanso" y se prueba el siguiente con la misma conversación.
   - 429: 60 s o lo que indique `Retry-After`
   - 402/403/404: 1 hora
