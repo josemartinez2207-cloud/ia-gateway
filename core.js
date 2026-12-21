@@ -50,7 +50,7 @@ function rateLimited(ip) {
   if (h.dayCount >= MAX_PER_DAY) return "Llegaste al límite diario.";
   h.min.push(t);
   h.dayCount++;
-  return { failed: true, tried };
+  return null;
 }
 
 // ---------- llamada a un proveedor (API compatible con OpenAI) ----------
@@ -110,7 +110,7 @@ async function chatWithFallback(messages) {
       console.log(`[fallback] ${p.name} falló (${e.message.slice(0, 80)}). Siguiente...`);
     }
   }
-  return null;
+  return { failed: true, tried };
 }
 
 
