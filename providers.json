@@ -9,6 +9,10 @@
       "gpt-oss-120b",
       "llama-4",
       "llama-3\\.1-8b-instant"
+    ],
+    "visionPrefer": [
+      "llama-4-scout",
+      "llama-4-maverick"
     ]
   },
   {
@@ -19,6 +23,10 @@
     "modelPrefer": [
       "gemini-[0-9.]+-flash(?!-lite)",
       "gemini-[0-9.]+-flash",
+      "flash"
+    ],
+    "visionPrefer": [
+      "gemini-[0-9.]+-flash(?!-lite)",
       "flash"
     ]
   },
@@ -43,6 +51,13 @@
       "gpt-oss-120b.*:free",
       "gemini.*flash.*:free",
       ":free"
+    ],
+    "visionPrefer": [
+      "gemma-3-27b.*:free",
+      "mistral-small-3.*:free",
+      "llama-4.*:free",
+      "qwen.*vl.*:free",
+      "gemini.*:free"
     ]
   },
   {
@@ -54,6 +69,11 @@
       "mistral-small",
       "mistral-medium",
       "mistral-large"
+    ],
+    "visionPrefer": [
+      "mistral-small",
+      "pixtral",
+      "mistral-medium"
     ]
   }
 ]

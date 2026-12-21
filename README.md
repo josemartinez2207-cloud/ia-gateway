@@ -34,3 +34,11 @@ Las que dejes vacías se saltan. Con una sola key ya funciona; con más, tienes 
 - Ponlo detrás de HTTPS (por ejemplo con un proxy inverso) y agrega login si será público.
 - Los límites por IP viven en memoria y se reinician al reiniciar el servidor.
 - Avisa a tus usuarios que en algunos planes gratis los datos pueden usarse para entrenar modelos.
+
+## Archivos e imágenes
+
+- El botón **+** (o pegar con Ctrl+V, o arrastrar) adjunta archivos de texto/código, PDF, Word (.docx) e imágenes.
+- El texto se lee en el navegador y se inserta en el mensaje (máx. 15 000 caracteres por archivo). Los PDF escaneados deben subirse como imagen.
+- Las imágenes se reducen a 1024 px antes de enviarlas (máx. 4 por mensaje).
+- Las imágenes solo se envían a proveedores con `visionPrefer` en `providers.json` (marcados con 👁 en el panel). Los demás se omiten.
+- Los modelos con visión se eligen solos entre los que el proveedor lista (ver `visionPrefer`).

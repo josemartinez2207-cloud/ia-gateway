@@ -10,7 +10,7 @@ exports.default = async (req, context) => {
   try { messages = (await req.json()).messages; } catch { return json(400, { error: "JSON inválido" }); }
   if (!validate(messages)) return json(400, { error: "Mensajes inválidos" });
   const out = await chatWithFallback(messages.filter((m) => m.role !== "system"));
-  if (out.failed) return json(503, { error: "Todas las IAs gratuitas están agotadas por ahora. Intenta en unos minutos.", tried: out.tried });
+  if (out.failed) return json(503, { error: out.error, tried: out.tried });
   return json(200, out);
 };
 exports.config = { path: "/api/chat" };

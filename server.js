@@ -13,7 +13,7 @@ function send(res, code, obj) {
 function readBody(req) {
   return new Promise((resolve, reject) => {
     let b = "";
-    req.on("data", (c) => { b += c; if (b.length > 200_000) { reject(new Error("grande")); req.destroy(); } });
+    req.on("data", (c) => { b += c; if (b.length > 6_000_000) { reject(new Error("grande")); req.destroy(); } });
     req.on("end", () => resolve(b));
     req.on("error", reject);
   });
@@ -32,7 +32,7 @@ const server = http.createServer(async (req, res) => {
     catch { return send(res, 400, { error: "JSON inválido" }); }
     if (!validate(messages)) return send(res, 400, { error: "Mensajes inválidos" });
     const out = await chatWithFallback(messages.filter((m) => m.role !== "system"));
-    if (out.failed) return send(res, 503, { error: "Todas las IAs gratuitas están agotadas por ahora. Intenta en unos minutos.", tried: out.tried });
+    if (out.failed) return send(res, 503, { error: out.error, tried: out.tried });
     return send(res, 200, out);
   }
 
