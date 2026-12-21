@@ -32,7 +32,7 @@ const server = http.createServer(async (req, res) => {
     catch { return send(res, 400, { error: "JSON inválido" }); }
     if (!validate(messages)) return send(res, 400, { error: "Mensajes inválidos" });
     const out = await chatWithFallback(messages.filter((m) => m.role !== "system"));
-    if (!out) return send(res, 503, { error: "Todas las IAs gratuitas están agotadas por ahora. Intenta en unos minutos." });
+    if (out.failed) return send(res, 503, { error: "Todas las IAs gratuitas están agotadas por ahora. Intenta en unos minutos.", tried: out.tried });
     return send(res, 200, out);
   }
 

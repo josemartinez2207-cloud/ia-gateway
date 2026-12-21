@@ -82,7 +82,8 @@ document.getElementById("f").addEventListener("submit", async (e) => {
       body: JSON.stringify({ messages: history.slice(-30) }) });
     const data = await r.json();
     wait.remove();
-    if (!r.ok) { const d = add("bot", data.error || "Error"); d.classList.add("err"); history.pop(); }
+    if (!r.ok) { const det = (data.tried || []).map(t => `• ${t.provider}: ${t.error}`).join("\n");
+      const d = add("bot", (data.error || "Error") + (det ? "\n\nDetalle:\n" + det : "")); d.classList.add("err"); history.pop(); }
     else { history.push({ role: "assistant", content: data.reply });
       const n = data.tried.length;
       add("bot", data.reply, `${data.provider} · ${data.model}` + (n ? ` (saltó ${n} proveedor${n>1?"es":""})` : "")); }

@@ -28,7 +28,7 @@ const providerList = process.env.PROVIDERS_FILE
 
 const providers = providerList.map((p) => ({
   ...p,
-  apiKey: p.keyEnv ? process.env[p.keyEnv] : p.apiKey,
+  apiKey: ((p.keyEnv ? process.env[p.keyEnv] : p.apiKey) || "").trim().replace(/^["']|["']$/g, ""),
   cooldownUntil: 0,
   lastError: null,
   ok: 0,
@@ -50,7 +50,7 @@ function rateLimited(ip) {
   if (h.dayCount >= MAX_PER_DAY) return "Llegaste al límite diario.";
   h.min.push(t);
   h.dayCount++;
-  return null;
+  return { failed: true, tried };
 }
 
 // ---------- llamada a un proveedor (API compatible con OpenAI) ----------
