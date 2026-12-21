@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IA Gateway</title>
+<style>
+  :root { --bg:#0f1115; --panel:#181b22; --line:#262a33; --text:#e8eaf0; --muted:#8b92a3; --accent:#6ea8fe; --user:#243b63; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.5 system-ui,sans-serif; background:var(--bg); color:var(--text); height:100vh; display:flex; }
+  aside { width:250px; background:var(--panel); border-right:1px solid var(--line); padding:16px; overflow:auto; }
+  aside h2 { font-size:13px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); margin:0 0 12px; }
+  .prov { padding:8px 10px; border:1px solid var(--line); border-radius:8px; margin-bottom:8px; font-size:13px; }
+  .prov b { display:flex; align-items:center; gap:6px; }
+  .dot { width:8px; height:8px; border-radius:50%; background:#3ecf8e; }
+  .dot.off { background:#e5484d; } .dot.none { background:#555; }
+  .prov small { color:var(--muted); display:block; margin-top:2px; }
+  main { flex:1; display:flex; flex-direction:column; min-width:0; }
+  #log { flex:1; overflow:auto; padding:20px; display:flex; flex-direction:column; gap:12px; }
+  .msg { max-width:760px; padding:10px 14px; border-radius:12px; white-space:pre-wrap; word-wrap:break-word; }
+  .user { align-self:flex-end; background:var(--user); }
+  .bot { align-self:flex-start; background:var(--panel); border:1px solid var(--line); }
+  .bot .via { display:block; font-size:11px; color:var(--muted); margin-top:6px; }
+  .err { color:#ff8a8a; }
+  form { display:flex; gap:8px; padding:14px; border-top:1px solid var(--line); background:var(--panel); }
+  textarea { flex:1; resize:none; background:var(--bg); color:var(--text); border:1px solid var(--line); border-radius:10px; padding:10px; font:inherit; max-height:140px; }
+  button { background:var(--accent); color:#0b1220; border:0; border-radius:10px; padding:0 20px; font-weight:600; cursor:pointer; }
+  button:disabled { opacity:.5; cursor:wait; }
+  @media (max-width:700px){ aside{display:none;} }
+</style>
+</head>
+<body>
+<aside>
+  <h2>Proveedores</h2>
+  <div id="status"></div>
+</aside>
+<main>
+  <div id="log"><div class="msg bot">Hola. Escribe tu mensaje. Si una IA se queda sin cuota, paso a la siguiente automáticamente.</div></div>
+  <form id="f">
+    <textarea id="q" rows="1" placeholder="Escribe un mensaje..." autofocus></textarea>
+    <button id="btn">Enviar</button>
+  </form>
+</main>
+<script>
+const log = document.getElementById("log"), q = document.getElementById("q"),
+      btn = document.getElementById("btn"), statusEl = document.getElementById("status");
+const history = [];
+
+function add(cls, text, via) {
+  const d = document.createElement("div");
+  d.className = "msg " + cls;
+  d.textContent = text;           // textContent: evita inyección de HTML
+  if (via) { const s = document.createElement("span"); s.className = "via"; s.textContent = via; d.appendChild(s); }
+  log.appendChild(d); log.scrollTop = log.scrollHeight;
+  return d;
+}
+
+async function refreshStatus() {
+  try {
+    const list = await (await fetch("/api/status")).json();
+    statusEl.innerHTML = "";
+    for (const p of list) {
+      const el = document.createElement("div"); el.className = "prov";
+      const b = document.createElement("b");
+      const dot = document.createElement("span");
+      dot.className = "dot " + (!p.configured ? "none" : p.available ? "" : "off");
+      b.append(dot, p.name);
+      const s = document.createElement("small");
+      s.textContent = !p.configured ? "sin key" : p.available ? `activa · ${p.ok} ok` : `agotada · vuelve en ${p.retryInSec}s`;
+      el.append(b, s); statusEl.appendChild(el);
+    }
+  } catch {}
+}
+
+document.getElementById("f").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const text = q.value.trim(); if (!text) return;
+  q.value = ""; add("user", text); history.push({ role: "user", content: text });
+  btn.disabled = true; const wait = add("bot", "Pensando...");
+  try {
+    const r = await fetch("/api/chat", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ messages: history.slice(-30) }) });
+    const data = await r.json();
+    wait.remove();
+    if (!r.ok) { const d = add("bot", data.error || "Error"); d.classList.add("err"); history.pop(); }
+    else { history.push({ role: "assistant", content: data.reply });
+      const n = data.tried.length;
+      add("bot", data.reply, `${data.provider} · ${data.model}` + (n ? ` (saltó ${n} proveedor${n>1?"es":""})` : "")); }
+  } catch { wait.remove(); add("bot", "No se pudo conectar con el servidor.").classList.add("err"); history.pop(); }
+  btn.disabled = false; q.focus(); refreshStatus();
+});
+q.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); document.getElementById("f").requestSubmit(); } });
+refreshStatus(); setInterval(refreshStatus, 10000);
+</script>
+</body>
+</html>
